@@ -7,6 +7,13 @@ type: "reference"
 
 # AGENTS.md — tpl-template-repo
 
+## Frozen: fixes-only reference until genesis cutover
+AK decision 196 (2026-11-03; ADR `~/ai-society/core/genesis/docs/decisions/2026-11-03-genesis-bend-monorepo.md`):
+`core/genesis` (Bend2) replaces this repo and `holdingco/infra/template-propagator`. Until a
+company wave cuts over, this repo stays operational and authoritative, but takes fixes only: no
+new templates, features or formats. It is a reference implementation: genesis output must equal
+its output. New template-system work goes to genesis.
+
 ## Intent
 Build and maintain the L0 meta-template that scaffolds compliant L1 template repositories.
 

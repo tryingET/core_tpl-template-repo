@@ -7,6 +7,8 @@ type: "reference"
 
 # tpl-template-repo (L0)
 
+> **Frozen (AK decision 196, 2026-11-03):** fixes-only reference implementation until cutover to `core/genesis`; see AGENTS.md.
+
 `core/tpl-template-repo` is the **L0 meta-template** that scaffolds **L1 template repos**.
 
 First validated slice:
