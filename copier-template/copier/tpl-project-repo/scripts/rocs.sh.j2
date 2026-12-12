@@ -132,4 +132,6 @@ case "${1:-}" in
 esac
 
 require_core
+# A consumer Python override can replace the shared core venv before uv sync fails.
+unset UV_PYTHON
 exec uv run --frozen --project "$core" python -m rocs_cli "$@"
