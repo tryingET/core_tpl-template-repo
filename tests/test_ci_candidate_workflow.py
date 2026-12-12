@@ -107,7 +107,7 @@ class CandidateWorkflowTests(unittest.TestCase):
     def test_default_full_serial_path_has_no_candidate_execution_or_prewarm(self):
         check = self.jobs["check"]
         self.assertEqual(set(check), {"if", "runs-on", "steps"})
-        self.assertEqual(check["runs-on"], "ubuntu-latest")
+        self.assertEqual(check["runs-on"], "ubuntu-24.04")
         self.assertEqual(check["if"], "!" + PREDICATE)
         self.assertEqual([s["name"] for s in check["steps"]], [
             "Checkout", "Setup uv", "Provision birth sandbox", "Provision pinned ROCS core", "Run L0 checks"])
@@ -125,9 +125,14 @@ class CandidateWorkflowTests(unittest.TestCase):
             checkout = [s for s in steps if s.get("uses", "").startswith("actions/checkout@")]
             self.assertEqual(len(checkout), 1)
             self.assertEqual(checkout[0]["with"], {"fetch-depth": 0, "persist-credentials": False})
-            self.assertEqual(self.jobs[name]["runs-on"], "ubuntu-latest")
+        self.assertEqual(self.jobs["aggregate"]["runs-on"], "ubuntu-latest")
         for name in ("check", "candidate"):
+            self.assertEqual(self.jobs[name]["runs-on"], "ubuntu-24.04", name)
             steps = {s["name"]: s for s in self.jobs[name]["steps"]}
+            provision = "Provision birth sandbox"
+            self.assertEqual(set(steps[provision]), {"name", "run"}, name)
+            first_check = "Run L0 checks" if name == "check" else "Run slot 1"
+            self.assertLess(list(steps).index(provision), list(steps).index(first_check), name)
             self.assertEqual(steps["Setup uv"], {"name": "Setup uv", "uses": "astral-sh/setup-uv@v5",
                                                "with": {"version": "0.12.22", "enable-cache": False}})
             sandbox = steps["Provision birth sandbox"]["run"]

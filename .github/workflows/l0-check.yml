@@ -17,7 +17,8 @@ jobs:
       github.ref == 'refs/heads/perf/ak6586-l0-ci-15min')) ||
       (github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository))
-    runs-on: ubuntu-latest
+    # Keep both birth sandboxes on Noble: 26.04 denied bwrap's UID map (AK10365).
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -70,7 +71,7 @@ jobs:
       github.ref == 'refs/heads/perf/ak6586-l0-ci-15min')) ||
       (github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Verification budget, not a 15-minute passing cap.
     timeout-minutes: 60
     strategy:
