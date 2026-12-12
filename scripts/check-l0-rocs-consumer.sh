@@ -224,6 +224,40 @@ fi
 # disables set -e inside it, so a failed validate followed by a passing build once exited 0.
 probe_root="$(mktemp -d "${TMPDIR:-/tmp}/l0-rocs-gate-probe.XXXXXX")"
 trap 'rm -rf "$probe_root"' EXIT
+
+# Observe the actual exec boundary without a second Python minor, downloads or
+# a shared venv. tests/rocs-python-isolation.sh separately exercises real uv.
+consumer="$probe_root/consumer"
+core="$probe_root/pinned core"
+mkdir -p "$probe_root/bin" "$consumer/scripts" "$consumer/local" "$core/src/rocs_cli"
+printf 'version = "%s"\n' "$rocs_expected_pin" >"$core/pyproject.toml"
+cat >"$probe_root/bin/uv" <<'EOF'
+#!/bin/sh
+set -eu
+[ "${UV_PYTHON+x}" != x ] || { echo 'UV_PYTHON reached uv' >&2; exit 1; }
+[ "$#" = 11 ]
+for arg in run --frozen --project "$HOME/pinned core" python -m rocs_cli validate --repo 'two words' ''; do
+	[ "$1" = "$arg" ]
+	shift
+done
+printf '%s\n' "$ROCS_OUTPUT_ROOT"
+EOF
+chmod +x "$probe_root/bin/uv"
+probe_launcher() {
+	result="$(env -i HOME="$probe_root" PATH="$probe_root/bin:$PATH" \
+		ROCS_CORE_PROJECT="$core" UV_PYTHON=consumer ROCS_OUTPUT_ROOT=caller \
+		sh "$consumer/scripts/rocs.sh" validate --repo 'two words' '')" || fail "$1: ROCS launcher isolation or arguments"
+	[ "$result" = "$2" ] || fail "$1: expected uv invocation with ROCS_OUTPUT_ROOT=$2"
+}
+for tpl in tpl-project-repo tpl-agent-repo tpl-org-repo tpl-monorepo; do
+	sed "s/{{ rocs_cli_version }}/$rocs_expected_pin/g" "copier-template/copier/$tpl/scripts/rocs.sh.j2" >"$consumer/scripts/rocs.sh"
+	probe_launcher "$tpl" caller
+done
+cp "$l1_rocs_launcher" "$consumer/scripts/rocs.sh"
+probe_launcher L1 caller
+printf 'UV_PYTHON=company\nROCS_OUTPUT_ROOT=company\n' >"$consumer/local/rocs.env"
+probe_launcher L1-company company
+
 for tpl in tpl-project-repo tpl-agent-repo tpl-org-repo tpl-monorepo; do
 	for failing in none cleanup validate; do
 		probe="$probe_root/$tpl-$failing"
